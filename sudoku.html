@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Kiddo Sudoku Fun! 🎈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF9E6;
+    --panel:#FFFFFF;
+    --ink:#2C3E50;
+    --ink-soft:#7F8C8D;
+    --line-thin:#E2E8F0;
+    --line-thick:#4A5568;
+    --accent:#FF6B6B;
+    --accent-soft:rgba(255,107,107,0.15);
+    --accent-soft2:rgba(255,107,107,0.3);
+    --gold:#FFD166;
+    --error:#FF4757;
+    --error-soft:rgba(255,71,87,0.2);
+    --success:#2ED573;
+    --given:#2F3542;
+    --user:#1E90FF;
+    --hint:#FFA502;
+    --shadow: 0 8px 20px rgba(0,0,0,0.08);
+    --radius: 20px;
+    --bubblegum:#FF85A1;
+    --mint:#70A1FF;
+  }
+  
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Fredoka', cursive, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100%;
+    display:flex;
+    justify-content:center;
+  }
+  #app{ width:100%; max-width:480px; min-height:100vh; padding:16px 16px 30px; position:relative; }
+
+  .icon-btn{
+    width:42px; height:42px; border-radius:50%; border:3px solid #FFF;
+    background:var(--gold); color:var(--ink); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.1); transition:transform .1s;
+  }
+  .icon-btn:active{ transform:scale(0.9); }
+  .icon-btn svg{ width:22px; height:22px; stroke-width:3; }
+
+  /* ---------- Screens ---------- */
+  .screen{ display:none; }
+  .screen.active{ display:block; animation:bounceIn .4s ease; }
+  @keyframes bounceIn{ 
+    0%{opacity:0; transform:scale(0.95);} 
+    70%{transform:scale(1.02);}
+    100%{opacity:1; transform:scale(1);} 
+  }
+
+  /* ---------- Menu screen ---------- */
+  .menu-wrap{ min-height:calc(100vh - 40px); display:flex; flex-direction:column; justify-content:center; align-items:center; }
+  .brand{ text-align:center; margin-bottom:10px; }
+  .brand .mark{
+    font-weight:700; font-size:16px; letter-spacing:.1em;
+    color:var(--accent); text-transform:uppercase; margin-bottom:5px;
+    background:#FFE3E3; padding:4px 12px; border-radius:12px; display:inline-block;
+  }
+  .brand h1{
+    font-size:42px; font-weight:700; margin:5px 0; color:#2F3542;
+    text-shadow: 2px 2px 0px #FFD166, 4px 4px 0px #FF6B6B;
+  }
+  .brand p{ color:var(--ink-soft); font-size:16px; margin:5px 0 0; }
+
+  .diff-card{
+    background:var(--panel); border:4px solid #FFEAA7; border-radius:var(--radius);
+    padding:20px; margin-top:20px; box-shadow:var(--shadow); width:100%; text-align:center;
+  }
+  .diff-label{ font-size:14px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:10px; font-weight:700; }
+  .stars-row{ display:flex; justify-content:center; gap:8px; margin-bottom:10px; }
+  .star-btn{ background:none; border:none; cursor:pointer; padding:2px; }
+  .star-btn svg{ width:38px; height:38px; transition:transform .15s ease; filter:drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+  .star-btn:hover svg{ transform:scale(1.2) rotate(10deg); }
+  .star-btn svg path{ fill:#DFE4EA; stroke:#CED6E0; stroke-width:1; }
+  .star-btn.on svg path{ fill:var(--gold); stroke:#ECCC68; }
+
+  .diff-name{ font-weight:700; font-size:22px; color:var(--accent); margin-top:6px; }
+  .diff-desc{ color:var(--ink-soft); font-size:14px; margin-top:4px; }
+
+  .start-btn{
+    width:100%; margin-top:20px; padding:16px; border:none; border-radius:16px;
+    background:var(--success); color:#fff; font-weight:700; font-size:20px;
+    cursor:pointer; box-shadow:0 6px 0px #26AF5F; transition:all .1s;
+    text-shadow:0 2px 0 rgba(0,0,0,0.15);
+  }
+  .start-btn:active{ transform:translateY(4px); box-shadow:0 2px 0px #26AF5F; }
+
+  /* ---------- Game screen ---------- */
+  .game-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .game-header .left{ display:flex; align-items:center; gap:10px; }
+  .stars-mini{ display:flex; gap:2px; }
+  .stars-mini svg{ width:16px; height:16px; }
+  .stars-mini svg path{ fill:var(--gold); }
+  .game-title{ font-weight:700; font-size:18px; color:var(--accent); }
+
+  .stat-pill{
+    display:flex; align-items:center; gap:6px; font-size:14px; font-weight:700;
+    background:var(--panel); border:3px solid #FFEAA7; padding:6px 12px; border-radius:20px; color:var(--ink);
+  }
+
+  .stats-row{ display:flex; gap:8px; margin-bottom:12px; }
+  .stats-row .grow{ flex:1; justify-content:center; }
+
+  /* Sudoku grid */
+  .grid-shell{
+    background:#70A1FF; border-radius:24px; padding:10px; box-shadow:0 10px 25px rgba(112,161,255,0.4);
+    border:4px solid #1E90FF;
+  }
+  #sudoku-grid{
+    display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr);
+    width:100%; aspect-ratio:1/1; border:3px solid #1E90FF; border-radius:14px; overflow:hidden; background:#FFF;
+  }
+  .cell{
+    position:relative; display:flex; align-items:center; justify-content:center;
+    font-size:clamp(18px,5.5vw,26px); font-weight:700;
+    border:1px solid #E2E8F0; background:var(--panel); color:var(--given);
+    cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
+    transition:all .1s ease;
+  }
+  .cell:nth-child(3n){ border-right:3px solid #70A1FF; }
+  .cell:nth-child(9n){ border-right:1px solid #E2E8F0; }
+  .thick-bottom{ border-bottom:3px solid #70A1FF !important; }
+  
+  .cell.given{ color:#2F3542; background:#F1F2F6; }
+  .cell.user-val{ color:var(--user); }
+  .cell.hint-val{ color:var(--hint); }
+  .cell.peer{ background:#F0F5FF; }
+  .cell.same-val{ background:#D6E4FF; }
+  .cell.selected{ background:#FFD166 !important; transform:scale(1.05); z-index:2; border-radius:8px; box-shadow:0 0 10px rgba(0,0,0,0.15); }
+  .cell.error-cell{ background:var(--error-soft) !important; color:var(--error) !important; animation:shake .2s ease; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+  }
+
+  /* Number pad */
+  .numpad{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:14px; }
+  .num-btn{
+    aspect-ratio:1/1; border-radius:16px; border:none; background:#FF78B9;
+    font-size:24px; font-weight:700; color:#FFF;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 5px 0px #E05697; transition:all .1s;
+  }
+  .num-btn:active{ transform:translateY(3px); box-shadow:0 2px 0px #E05697; }
+  .num-btn.erase{ background:#FF6B6B; box-shadow:0 5px 0px #EE5253; }
+  .num-btn.erase:active{ box-shadow:0 2px 0px #EE5253; }
+  .num-btn.erase svg{ width:22px; height:22px; stroke-width:3; }
+
+  /* Controls row */
+  .controls-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  .ctrl-btn{
+    display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px;
+    border-radius:14px; border:2px solid #FFEAA7; background:#FFF; cursor:pointer;
+    font-size:12px; color:var(--ink); font-weight:700;
+    box-shadow:0 4px 0px #FFEAA7; transition:all .1s;
+  }
+  .ctrl-btn svg{ width:20px; height:20px; stroke-width:2.5; }
+  .ctrl-btn:active{ transform:translateY(2px); box-shadow:0 2px 0px #FFEAA7; }
+  .ctrl-btn:disabled{ opacity:.4; cursor:not-allowed; box-shadow:none; }
+
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(47,53,66,0.6); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:50; padding:20px;
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .modal{
+    background:#FFF; border-radius:28px; padding:28px 20px; max-width:340px; width:100%;
+    text-align:center; box-shadow:0 15px 30px rgba(0,0,0,0.2); border:5px solid var(--gold);
+    animation:popIn .3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes popIn { from{ transform:scale(0.8); } to{ transform:scale(1); } }
+  .modal .badge{ font-size:50px; margin-bottom:2px; }
+  .modal h2{ font-size:28px; margin:0 0 6px; color:var(--accent); }
+  .modal p{ color:var(--ink-soft); font-size:15px; margin:0 0 16px; }
+  .modal .stat-line{ display:flex; justify-content:center; gap:16px; margin-bottom:20px; }
+  .modal .stat-line b{ display:block; font-size:18px; color:var(--ink); }
+  .modal .stat-line span{ font-size:11px; color:var(--ink-soft); text-transform:uppercase; }
+  .modal-btns{ display:flex; gap:10px; }
+  .modal-btns button{ flex:1; padding:12px; border-radius:14px; border:none; cursor:pointer; font-weight:700; font-size:16px; }
+  .modal-btns .primary{ background:var(--success); color:#fff; box-shadow:0 4px 0 #26AF5F; }
+  .modal-btns .secondary{ background:#70A1FF; color:#fff; box-shadow:0 4px 0 #1E90FF; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#FFF; padding:10px 20px; border-radius:20px; font-size:14px;
+    opacity:0; pointer-events:none; transition:all .25s; z-index:60; font-weight:700;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= MENU SCREEN ================= -->
+  <section class="screen active" id="menu-screen">
+    <div class="menu-wrap">
+      <div class="brand">
+        <div class="mark">🎈 Fun Puzzle Time</div>
+        <h1>Sudoku!</h1>
+        <p>Fill the grid with numbers 1 to 9!<br>Can you solve the puzzle?</p>
+      </div>
+
+      <div class="diff-card">
+        <div class="diff-label">Select Difficulty</div>
+        <div class="stars-row" id="stars-picker"></div>
+        <div class="diff-name" id="diff-name">Easy Peasy</div>
+        <div class="diff-desc" id="diff-desc">Great for beginners!</div>
+        <button class="start-btn" id="start-btn">PLAY NOW! 🚀</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME SCREEN ================= -->
+  <section class="screen" id="game-screen">
+    <div class="game-header">
+      <div class="left">
+        <button class="icon-btn" id="back-btn" title="Back to menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <div>
+          <div class="game-title">Kiddo Sudoku</div>
+          <div class="stars-mini" id="stars-mini"></div>
+        </div>
+      </div>
+      <div class="stat-pill" id="timer-pill">
+        ⏱️ <span id="timer-display">00:00</span>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-pill grow" id="mistakes-pill">❌ Mistakes: &nbsp;<span id="mistakes-display">0</span></div>
+      <div class="stat-pill grow" id="hints-pill">💡 Hints: &nbsp;<span id="hints-display">3</span></div>
+    </div>
+
+    <div class="grid-shell">
+      <div id="sudoku-grid"></div>
+    </div>
+
+    <div class="numpad" id="numpad"></div>
+
+    <div class="controls-row">
+      <button class="ctrl-btn" id="undo-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 14l-4-4 4-4"></path><path d="M5 10h9a5 5 0 0 1 0 10h-2"></path></svg>
+        Undo
+      </button>
+      <button class="ctrl-btn" id="redo-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 14l4-4-4-4"></path><path d="M19 10h-9a5 5 0 0 0 0 10h2"></path></svg>
+        Redo
+      </button>
+      <button class="ctrl-btn" id="hint-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path></svg>
+        Hint
+      </button>
+      <button class="ctrl-btn" id="restart-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M23 4v6h-6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        Reset
+      </button>
+    </div>
+  </section>
+
+</div>
+
+<div class="overlay" id="win-overlay">
+  <div class="modal">
+    <div class="badge">🥳🎉</div>
+    <h2>YOU DID IT!</h2>
+    <p>Awesome job! You solved the whole puzzle!</p>
+    <div class="stat-line">
+      <div><b id="win-time">00:00</b><span>Time</span></div>
+      <div><b id="win-mistakes">0</b><span>Mistakes</span></div>
+    </div>
+    <div class="modal-btns">
+      <button class="secondary" id="win-menu-btn">Menu</button>
+      <button class="primary" id="win-again-btn">Play Again!</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* SUDOKU ENGINE */
+  function boxIndex(r,c){ return (Math.floor(r/3)*3) + Math.floor(c/3); }
+  function shuffled(arr){
+    const a = arr.slice();
+    for (let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+  function generateSolvedGrid(){
+    const grid = Array.from({length:9},()=>Array(9).fill(0));
+    const rows=Array(9).fill(0), cols=Array(9).fill(0), boxes=Array(9).fill(0);
+    function fill(pos){
+      if (pos===81) return true;
+      const r=Math.floor(pos/9), c=pos%9, b=boxIndex(r,c);
+      const used = rows[r]|cols[c]|boxes[b];
+      for (const v of shuffled([1,2,3,4,5,6,7,8,9])){
+        const bit=1<<v;
+        if (used & bit) continue;
+        grid[r][c]=v; rows[r]|=bit; cols[c]|=bit; boxes[b]|=bit;
+        if (fill(pos+1)) return true;
+        grid[r][c]=0; rows[r]&=~bit; cols[c]&=~bit; boxes[b]&=~bit;
+      }
+      return false;
+    }
+    fill(0);
+    return grid;
+  }
+  function countSolutions(grid, cap){
+    const rows=Array(9).fill(0), cols=Array(9).fill(0), boxes=Array(9).fill(0);
+    const g = grid.map(row=>row.slice());
+    for (let r=0;r<9;r++) for (let c=0;c<9;c++){
+      if (g[r][c]!==0){ const bit=1<<g[r][c]; rows[r]|=bit; cols[c]|=bit; boxes[boxIndex(r,c)]|=bit; }
+    }
+    let count=0;
+    function solve(){
+      if (count>=cap) return;
+      let bestR=-1,bestC=-1,bestCount=10;
+      for (let r=0;r<9;r++) for (let c=0;c<9;c++){
+        if (g[r][c]===0){
+          const used=rows[r]|cols[c]|boxes[boxIndex(r,c)];
+          let cnt=0;
+          for (let v=1;v<=9;v++) if (!(used&(1<<v))) cnt++;
+          if (cnt<bestCount){ bestCount=cnt; bestR=r; bestC=c; }
+        }
+      }
+      if (bestR===-1){ count++; return; }
+      const r=bestR, c=bestC, b=boxIndex(r,c);
+      const used=rows[r]|cols[c]|boxes[b];
+      for (let v=1;v<=9;v++){
+        const bit=1<<v;
+        if (used&bit) continue;
+        g[r][c]=v; rows[r]|=bit; cols[c]|=bit; boxes[b]|=bit;
+        solve();
+        g[r][c]=0; rows[r]&=~bit; cols[c]&=~bit; boxes[b]&=~bit;
+        if (count>=cap) return;
+      }
+    }
+    solve();
+    return count;
+  }
+  function generatePuzzle(removeTarget){
+    const solution = generateSolvedGrid();
+    const puzzle = solution.map(row=>row.slice());
+    const positions = shuffled(Array.from({length:81},(_,i)=>i));
+    let removed=0;
+    for (const pos of positions){
+      if (removed>=removeTarget) break;
+      const r=Math.floor(pos/9), c=pos%9;
+      if (puzzle[r][c]===0) continue;
+      const backup=puzzle[r][c];
+      puzzle[r][c]=0;
+      if (countSolutions(puzzle,2)!==1) puzzle[r][c]=backup;
+      else removed++;
+    }
+    return { puzzle, solution };
+  }
+
+  /* DIFFICULTY CONFIG */
+  const DIFFICULTIES = {
+    1:{ name:'🌟 Easy Peasy', desc:'Perfect for beginners!', remove:28 },
+    2:{ name:'🚀 Super Hero', desc:'A fun little challenge!', remove:38 },
+    3:{ name:'🧠 Brain Master', desc:'For puzzle masters!', remove:46 }
+  };
+  const STAR_PATH = 'M12 2.5l2.9 6.4 6.9.8-5.2 4.7 1.5 6.9L12 17.9 5.9 21.3l1.5-6.9-5.2-4.7 6.9-.8z';
+  function starSVG(){ return '<svg viewBox="0 0 24 24"><path d="'+STAR_PATH+'"/></svg>'; }
+
+  /* STATE */
+  let selectedDiff = 1;
+  let state = null;
+
+  function newGameState(diffLevel){
+    const cfg = DIFFICULTIES[diffLevel];
+    const { puzzle, solution } = generatePuzzle(cfg.remove);
+    const given = puzzle.map(row=>row.map(v=>v!==0));
+    return {
+      diff: diffLevel,
+      solution,
+      grid: puzzle.map(row=>row.slice()),
+      given,
+      history: [],
+      future: [],
+      selected: null,
+      mistakes: 0,
+      hintsLeft: 3,
+      seconds: 0,
+      timerHandle: null,
+      won: false
+    };
+  }
+
+  function snapshot(){ return { grid: state.grid.map(row=>row.slice()) }; }
+  function pushHistory(){
+    state.history.push(snapshot());
+    state.future = [];
+    updateUndoRedoButtons();
+  }
+
+  /* DOM REFS */
+  const menuScreen = document.getElementById('menu-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const starsPicker = document.getElementById('stars-picker');
+  const diffNameEl = document.getElementById('diff-name');
+  const diffDescEl = document.getElementById('diff-desc');
+  const startBtn = document.getElementById('start-btn');
+  const backBtn = document.getElementById('back-btn');
+  const gridEl = document.getElementById('sudoku-grid');
+  const numpadEl = document.getElementById('numpad');
+  const starsMiniEl = document.getElementById('stars-mini');
+  const timerDisplay = document.getElementById('timer-display');
+  const mistakesDisplay = document.getElementById('mistakes-display');
+  const hintsDisplay = document.getElementById('hints-display');
+  const undoBtn = document.getElementById('undo-btn');
+  const redoBtn = document.getElementById('redo-btn');
+  const hintBtn = document.getElementById('hint-btn');
+  const restartBtn = document.getElementById('restart-btn');
+  const winOverlay = document.getElementById('win-overlay');
+  const winTime = document.getElementById('win-time');
+  const winMistakes = document.getElementById('win-mistakes');
+  const winMenuBtn = document.getElementById('win-menu-btn');
+  const winAgainBtn = document.getElementById('win-again-btn');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 1800);
+  }
+
+  /* STARS PICKER */
+  function buildStarsPicker(){
+    starsPicker.innerHTML = '';
+    for (let i=1;i<=3;i++){
+      const b = document.createElement('button');
+      b.className = 'star-btn' + (i<=selectedDiff ? ' on':'');
+      b.innerHTML = starSVG();
+      b.addEventListener('click', ()=>{ selectedDiff = i; buildStarsPicker(); });
+      starsPicker.appendChild(b);
+    }
+    diffNameEl.textContent = DIFFICULTIES[selectedDiff].name;
+    diffDescEl.textContent = DIFFICULTIES[selectedDiff].desc;
+  }
+  buildStarsPicker();
+
+  function buildStarsMini(level){
+    starsMiniEl.innerHTML = '';
+    for (let i=1;i<=3;i++){
+      const s = document.createElement('span');
+      s.innerHTML = starSVG();
+      s.style.opacity = i<=level ? '1' : '0.3';
+      starsMiniEl.appendChild(s);
+    }
+  }
+
+  /* NUMPAD */
+  function buildNumpad(){
+    numpadEl.innerHTML = '';
+    for (let v=1;v<=9;v++){
+      const b = document.createElement('button');
+      b.className = 'num-btn';
+      b.textContent = v;
+      b.addEventListener('click', ()=> handleNumberInput(v));
+      numpadEl.appendChild(b);
+    }
+    const eraseBtn = document.createElement('button');
+    eraseBtn.className = 'num-btn erase';
+    eraseBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 20H8l-6-6a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l6 6a2 2 0 0 1 0 2.8L13 18"></path></svg>';
+    eraseBtn.addEventListener('click', ()=> handleErase());
+    numpadEl.appendChild(eraseBtn);
+  }
+  buildNumpad();
+
+  /* GRID */
+  const cellEls = [];
+  function buildGrid(){
+    gridEl.innerHTML = '';
+    cellEls.length = 0;
+    for (let r=0;r<9;r++){
+      for (let c=0;c<9;c++){
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (r%3===2 && r!==8) cell.classList.add('thick-bottom');
+        cell.addEventListener('click', ()=> selectCell(r,c));
+        gridEl.appendChild(cell);
+        cellEls.push(cell);
+      }
+    }
+  }
+  buildGrid();
+
+  function cellEl(r,c){ return cellEls[r*9+c]; }
+
+  function render(){
+    if (!state) return;
+    const sel = state.selected;
+    const selVal = sel ? state.grid[sel[0]][sel[1]] : 0;
+
+    for (let r=0;r<9;r++){
+      for (let c=0;c<9;c++){
+        const el = cellEl(r,c);
+        const val = state.grid[r][c];
+        el.className = 'cell' + (r%3===2 && r!==8 ? ' thick-bottom' : '');
+        el.textContent = val !== 0 ? val : '';
+
+        if (state.given[r][c]){
+          el.classList.add('given');
+        } else if (val !== 0){
+          el.classList.add(el.dataset.hint === '1' ? 'hint-val' : 'user-val');
+          if (val !== state.solution[r][c]) el.classList.add('error-cell');
+        }
+
+        if (sel){
+          const [sr,sc] = sel;
+          if (r===sr || c===sc || boxIndex(r,c)===boxIndex(sr,sc)) el.classList.add('peer');
+          if (selVal !== 0 && val === selVal) el.classList.add('same-val');
+          if (r===sr && c===sc) el.classList.add('selected');
+        }
+      }
+    }
+
+    timerDisplay.textContent = fmtTime(state.seconds);
+    mistakesDisplay.textContent = state.mistakes;
+    hintsDisplay.textContent = state.hintsLeft;
+  }
+
+  function selectCell(r,c){
+    if (!state || state.won) return;
+    state.selected = [r,c];
+    render();
+  }
+
+  function handleNumberInput(v){
+    if (!state || state.won || !state.selected) { showToast('Tap a cell first! 👇'); return; }
+    const [r,c] = state.selected;
+    if (state.given[r][c]) return;
+
+    pushHistory();
+    state.grid[r][c] = v;
+    cellEl(r,c).dataset.hint = '';
+
+    if (v !== state.solution[r][c]) state.mistakes++;
+
+    render();
+    checkWin();
+  }
+
+  function handleErase(){
+    if (!state || state.won || !state.selected) { showToast('Tap a cell first! 👇'); return; }
+    const [r,c] = state.selected;
+    if (state.given[r][c]) return;
+    pushHistory();
+    state.grid[r][c] = 0;
+    cellEl(r,c).dataset.hint = '';
+    render();
+  }
+
+  /* UNDO / REDO */
+  function updateUndoRedoButtons(){
+    undoBtn.disabled = !state || state.history.length === 0;
+    redoBtn.disabled = !state || state.future.length === 0;
+  }
+  undoBtn.addEventListener('click', ()=>{
+    if (!state || !state.history.length) return;
+    state.future.push(snapshot());
+    state.grid = state.history.pop().grid;
+    updateUndoRedoButtons();
+    render();
+  });
+  redoBtn.addEventListener('click', ()=>{
+    if (!state || !state.future.length) return;
+    state.history.push(snapshot());
+    state.grid = state.future.pop().grid;
+    updateUndoRedoButtons();
+    render();
+  });
+
+  /* HINT / RESTART */
+  hintBtn.addEventListener('click', ()=>{
+    if (!state || state.won) return;
+    if (!state.selected){ showToast('Tap a cell first! 👇'); return; }
+    if (state.hintsLeft <= 0){ showToast('No hints left!'); return; }
+    const [r,c] = state.selected;
+    if (state.given[r][c] || state.grid[r][c] === state.solution[r][c]) { showToast('This cell is already correct!'); return; }
+    
+    pushHistory();
+    state.grid[r][c] = state.solution[r][c];
+    cellEl(r,c).dataset.hint = '1';
+    state.hintsLeft--;
+    render();
+    checkWin();
+  });
+
+  restartBtn.addEventListener('click', ()=>{
+    if (!state) return;
+    for(let r=0; r<9; r++)
+      for(let c=0; c<9; c++)
+        if(!state.given[r][c]) state.grid[r][c] = 0;
+    state.history = [];
+    state.future = [];
+    updateUndoRedoButtons();
+    render();
+  });
+
+  /* TIMER */
+  function fmtTime(sec){
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = (sec%60).toString().padStart(2,'0');
+    return m+':'+s;
+  }
+  function startTimer(){
+    stopTimer();
+    state.timerHandle = setInterval(()=>{
+      if (document.hidden) return;
+      state.seconds++;
+      timerDisplay.textContent = fmtTime(state.seconds);
+    }, 1000);
+  }
+  function stopTimer(){
+    if (state && state.timerHandle) clearInterval(state.timerHandle);
+  }
+
+  /* WIN CHECK */
+  function checkWin(){
+    if (!state) return;
+    for (let r=0;r<9;r++) for (let c=0;c<9;c++){
+      if (state.grid[r][c] !== state.solution[r][c]) return;
+    }
+    state.won = true;
+    stopTimer();
+    winTime.textContent = fmtTime(state.seconds);
+    winMistakes.textContent = state.mistakes;
+    setTimeout(()=> winOverlay.classList.add('show'), 300);
+  }
+
+  /* NAVIGATION */
+  function goToMenu(){
+    stopTimer();
+    gameScreen.classList.remove('active');
+    menuScreen.classList.add('active');
+    winOverlay.classList.remove('show');
+  }
+  function goToGame(){
+    menuScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+  }
+
+  function startNewGame(level){
+    state = newGameState(level);
+    buildStarsMini(level);
+    updateUndoRedoButtons();
+    goToGame();
+    render();
+    startTimer();
+  }
+
+  startBtn.addEventListener('click', ()=> startNewGame(selectedDiff));
+  backBtn.addEventListener('click', goToMenu);
+  winMenuBtn.addEventListener('click', goToMenu);
+  winAgainBtn.addEventListener('click', ()=>{ winOverlay.classList.remove('show'); startNewGame(state.diff); });
+
+})();
+</script>
+</body>
+</html>
